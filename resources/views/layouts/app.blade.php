@@ -16,38 +16,8 @@
 </head>
 <body class="font-body bg-surface-50 min-h-screen" x-data="{ sidebarOpen: false }">
 
-    {{-- Toast Notifications --}}
-    <div x-data="toast" x-cloak>
-        <div x-show="show" x-transition:enter="transition ease-out duration-300"
-             x-transition:enter-start="opacity-0 translate-x-8"
-             x-transition:enter-end="opacity-100 translate-x-0"
-             x-transition:leave="transition ease-in duration-200"
-             x-transition:leave-start="opacity-100 translate-x-0"
-             x-transition:leave-end="opacity-0 translate-x-8"
-             :class="{
-                'toast-success': type === 'success',
-                'toast-error': type === 'error',
-                'toast-warning': type === 'warning'
-             }"
-             class="toast flex items-center gap-3">
-            <template x-if="type === 'success'">
-                <svg class="w-5 h-5 text-emerald-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-                </svg>
-            </template>
-            <template x-if="type === 'error'">
-                <svg class="w-5 h-5 text-red-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
-                </svg>
-            </template>
-            <span x-text="message" class="text-sm font-medium"></span>
-            <button @click="show = false" class="ml-2 text-current opacity-50 hover:opacity-100">
-                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
-                </svg>
-            </button>
-        </div>
-    </div>
+    {{-- Toast Notifications are now handled via SweetAlert in app.js --}}
+    <div x-data="toast" x-cloak></div>
 
     <div class="flex min-h-screen">
         {{-- Sidebar Overlay (Mobile) --}}
@@ -205,43 +175,8 @@
     </div>
 
     {{-- Delete Confirmation Modal --}}
-    <div x-data="confirmDelete" x-cloak>
-        <div x-show="showModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div x-show="showModal" x-transition:enter="transition ease-out duration-200"
-                 x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-                 x-transition:leave="transition ease-in duration-150"
-                 x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
-                 @click="closeModal"
-                 class="absolute inset-0 bg-black/50"></div>
-
-            <div x-show="showModal" x-transition:enter="transition ease-out duration-200"
-                 x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
-                 x-transition:leave="transition ease-in duration-150"
-                 x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
-                 class="relative bg-white rounded-2xl shadow-dropdown p-6 w-full max-w-md">
-                <div class="flex items-center gap-4 mb-4">
-                    <div class="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center shrink-0">
-                        <svg class="w-6 h-6 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/>
-                        </svg>
-                    </div>
-                    <div>
-                        <h3 class="font-heading font-bold text-lg text-surface-800">Konfirmasi Hapus</h3>
-                        <p class="text-sm text-surface-500">Apakah Anda yakin ingin menghapus <span class="font-semibold text-surface-700" x-text="itemName"></span>?</p>
-                    </div>
-                </div>
-                <p class="text-sm text-surface-500 mb-6">Tindakan ini tidak dapat dibatalkan.</p>
-                <div class="flex justify-end gap-3">
-                    <button @click="closeModal" class="btn-secondary">Batal</button>
-                    <form :action="formAction" method="POST" class="inline">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn-danger">Hapus</button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
+    {{-- Delete Confirmation Modal is now handled via SweetAlert in app.js --}}
+    <div x-data="confirmDelete" x-cloak></div>
 
     @stack('scripts')
 </body>

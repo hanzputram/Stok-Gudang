@@ -90,11 +90,24 @@
             </div>
 
             <div class="flex items-center gap-3">
+                <!-- Hidden Import Form -->
+                <form id="importForm" action="{{ route('products.import') }}" method="POST" enctype="multipart/form-data" class="hidden">
+                    @csrf
+                    <input type="file" name="excel_file" id="excel_file" accept=".xlsx,.xls,.csv" onchange="document.getElementById('importForm').submit()">
+                </form>
+
+                <button type="button" onclick="document.getElementById('excel_file').click()" class="btn-secondary">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                    Import Excel
+                </button>
+
                 <a href="{{ route('products.export', request()->only(['category'])) }}" class="btn-secondary">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                     </svg>
-                    Export CSV
+                    Export Excel
                 </a>
                 <a href="{{ route('products.create') }}" class="btn-primary">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -143,9 +156,14 @@
 
                         {{-- Details --}}
                         <div class="p-5 space-y-2">
-                            <span class="badge {{ $product->category->badge_class }} text-[10px]">
-                                {{ $product->category->name }}
-                            </span>
+                            <div class="flex items-center gap-2">
+                                <span class="badge {{ $product->category->badge_class }} text-[10px]">
+                                    {{ $product->category->name }}
+                                </span>
+                                @if($product->status === 'draft')
+                                    <span class="badge badge-gray text-[10px]">Draft</span>
+                                @endif
+                            </div>
                             <div>
                                 <h4 class="font-heading font-bold text-base text-surface-800 line-clamp-1 hover:text-accent-500 transition-colors" title="{{ $product->name }}">
                                     {{ $product->name }}
@@ -204,9 +222,14 @@
                                         </div>
                                     </td>
                                     <td class="px-6 py-4 table-cell">
-                                        <span class="badge {{ $product->category->badge_class }}">
-                                            {{ $product->category->name }}
-                                        </span>
+                                        <div class="flex flex-col gap-1">
+                                            <span class="badge {{ $product->category->badge_class }} self-start">
+                                                {{ $product->category->name }}
+                                            </span>
+                                            @if($product->status === 'draft')
+                                                <span class="badge badge-gray text-[10px] self-start">Draft</span>
+                                            @endif
+                                        </div>
                                     </td>
                                     <td class="px-6 py-4 table-cell font-semibold">
                                         {{ $product->formatted_price }}

@@ -25,6 +25,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('categories', CategoryController::class)->except(['show']);
 
     // Products
+    Route::post('/products/import', [ProductController::class, 'import'])->name('products.import');
     Route::get('/products/export', [ProductController::class, 'export'])->name('products.export');
     Route::post('/products/{product}/stock', [ProductController::class, 'updateStock'])->name('products.updateStock');
     Route::resource('products', ProductController::class);

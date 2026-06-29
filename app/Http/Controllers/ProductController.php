@@ -9,6 +9,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use App\Imports\ProductsImport;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\Border;
 
 class ProductController extends Controller
 {
@@ -188,7 +194,7 @@ class ProductController extends Controller
             ->with('success', 'Stok berhasil diperbarui!');
     }
 
-    public function export(Request $request): StreamedResponse
+    public function export(Request $request)
     {
         $query = Product::with('category');
 
@@ -198,46 +204,94 @@ class ProductController extends Controller
 
         $products = $query->orderBy('name')->get();
 
-        $headers = [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="stok_barang_' . date('Y-m-d') . '.csv"',
+        // Group products by category
+        $grouped = $products->groupBy(fn($p) => $p->category->name);
+
+        $spreadsheet = new Spreadsheet();
+        $spreadsheet->removeSheetByIndex(0); // Remove default sheet
+
+        $headerStyle = [
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 11],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1E3A5F']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN]],
         ];
 
-        return response()->stream(function () use ($products) {
-            $handle = fopen('php://output', 'w');
+        $cellStyle = [
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN]],
+            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
+        ];
 
-            // UTF-8 BOM for Excel compatibility
-            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
+        foreach ($grouped as $categoryName => $catProducts) {
+            $sheet = $spreadsheet->createSheet();
+            $sheet->setTitle(substr($categoryName, 0, 31)); // Excel max 31 chars
 
-            // Header
-            fputcsv($handle, [
-                'SKU',
-                'Nama Barang',
-                'Kategori',
-                'Stok',
-                'Min. Stok',
-                'Harga',
-                'Lokasi',
-                'Status',
-                'Tanggal Ditambahkan',
-            ]);
+            // Headers
+            $headers = ['No', 'SKU', 'Nama Barang', 'Stok', 'Min. Stok', 'Harga', 'Unit', 'Dimensi', 'Lokasi', 'Status', 'Tanggal'];
+            foreach ($headers as $i => $header) {
+                $col = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($i + 1);
+                $sheet->setCellValue($col . '1', $header);
+            }
+            $sheet->getStyle('A1:K1')->applyFromArray($headerStyle);
+            $sheet->getRowDimension(1)->setRowHeight(30);
 
             // Data
-            foreach ($products as $product) {
-                fputcsv($handle, [
-                    $product->sku,
-                    $product->name,
-                    $product->category->name,
-                    $product->stock,
-                    $product->min_stock,
-                    $product->price ?? '-',
-                    $product->location ?? '-',
-                    $product->is_low_stock ? 'Stok Rendah' : 'Normal',
-                    $product->created_at->format('d/m/Y'),
-                ]);
+            $rowNum = 2;
+            $no = 1;
+            foreach ($catProducts as $product) {
+                $sheet->setCellValue('A' . $rowNum, $no);
+                $sheet->setCellValue('B' . $rowNum, $product->sku);
+                $sheet->setCellValue('C' . $rowNum, $product->name);
+                $sheet->setCellValue('D' . $rowNum, $product->stock);
+                $sheet->setCellValue('E' . $rowNum, $product->min_stock);
+                $sheet->setCellValue('F' . $rowNum, $product->price ?? 0);
+                $sheet->setCellValue('G' . $rowNum, $product->unit ?? 'Pcs');
+                $sheet->setCellValue('H' . $rowNum, $product->dimension ?? '-');
+                $sheet->setCellValue('I' . $rowNum, $product->location ?? '-');
+                $sheet->setCellValue('J' . $rowNum, $product->status ?? 'published');
+                $sheet->setCellValue('K' . $rowNum, $product->created_at->format('d/m/Y'));
+
+                $sheet->getStyle('A' . $rowNum . ':K' . $rowNum)->applyFromArray($cellStyle);
+                $rowNum++;
+                $no++;
             }
 
-            fclose($handle);
-        }, 200, $headers);
+            // Auto-size columns
+            foreach (range('A', 'K') as $col) {
+                $sheet->getColumnDimension($col)->setAutoSize(true);
+            }
+        }
+
+        // If no products, create empty sheet
+        if ($spreadsheet->getSheetCount() === 0) {
+            $sheet = $spreadsheet->createSheet();
+            $sheet->setTitle('Kosong');
+            $sheet->setCellValue('A1', 'Tidak ada produk');
+        }
+
+        $spreadsheet->setActiveSheetIndex(0);
+
+        $fileName = 'stok_barang_' . date('Y-m-d') . '.xlsx';
+        $tempPath = storage_path('app/' . $fileName);
+        $writer = new Xlsx($spreadsheet);
+        $writer->save($tempPath);
+
+        return response()->download($tempPath, $fileName)->deleteFileAfterSend(true);
+    }
+
+    public function import(Request $request)
+    {
+        $request->validate([
+            'excel_file' => 'required|file|mimes:xlsx,xls|max:51200',
+        ]);
+
+        try {
+            $importer = new ProductsImport();
+            $importer->import($request->file('excel_file'));
+            return redirect()->route('products.index')->with('success', 'Data barang berhasil diimpor!');
+        } catch (\Exception $e) {
+            \Log::error('Import error: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
+            return redirect()->route('products.index')->with('error', 'Gagal mengimpor data: ' . $e->getMessage());
+        }
     }
 }

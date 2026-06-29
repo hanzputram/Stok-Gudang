@@ -22,10 +22,13 @@ class Product extends Model
         'min_stock',
         'price',
         'location',
+        'status',
+        'unit',
+        'dimension',
     ];
 
     protected $casts = [
-        'price' => 'decimal:2',
+        'price' => 'float',
         'stock' => 'integer',
         'min_stock' => 'integer',
     ];
